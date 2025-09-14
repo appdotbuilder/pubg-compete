@@ -1,13 +1,45 @@
+import { db } from '../db';
+import { transactionsTable } from '../db/schema';
 import { type Transaction } from '../schema';
+import { eq, desc } from 'drizzle-orm';
 
 export async function getUserTransactions(userId: number): Promise<Transaction[]> {
-  // This is a placeholder declaration! Real code should be implemented here.
-  // The goal of this handler is fetching all transactions for a user (transaction history).
-  return Promise.resolve([]);
+  try {
+    const results = await db.select()
+      .from(transactionsTable)
+      .where(eq(transactionsTable.user_id, userId))
+      .orderBy(desc(transactionsTable.created_at))
+      .execute();
+
+    // Convert numeric fields back to numbers
+    return results.map(transaction => ({
+      ...transaction,
+      amount: parseFloat(transaction.amount)
+    }));
+  } catch (error) {
+    console.error('Failed to get user transactions:', error);
+    throw error;
+  }
 }
 
 export async function getTransaction(transactionId: number): Promise<Transaction | null> {
-  // This is a placeholder declaration! Real code should be implemented here.
-  // The goal of this handler is fetching a specific transaction by its ID.
-  return Promise.resolve(null);
+  try {
+    const results = await db.select()
+      .from(transactionsTable)
+      .where(eq(transactionsTable.id, transactionId))
+      .execute();
+
+    if (results.length === 0) {
+      return null;
+    }
+
+    const transaction = results[0];
+    return {
+      ...transaction,
+      amount: parseFloat(transaction.amount)
+    };
+  } catch (error) {
+    console.error('Failed to get transaction:', error);
+    throw error;
+  }
 }
